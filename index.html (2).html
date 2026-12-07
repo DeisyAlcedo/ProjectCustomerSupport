@@ -1,0 +1,542 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NexaSuite Support Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: CRM-style shell: dark top bar (brand, search, counters), white module tabs, light work area with colour-coded status columns. */
+:root{
+  --bg:#f1f3f8; --col:#e6e9f1; --card:#ffffff; --fg:#1d2433; --muted:#667085; --line:#dde1ea;
+  --accent:#1b66d1; --accent-fg:#ffffff; --bad:#c9302c; --ok:#1a7f4b; --hl:#ffe98a; --hl-fg:#1d2433; --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --side:#1b2b4b; --side-fg:#ffffff; --side-mut:#a9b6d3;
+  --top:#2a2f3f; --top-fg:#eef1f7; --top-mut:#a9b2c7; --top-line:#434a60;
+  --c-tech:#7c5cdb; --c-prod:#3b7dd8; --c-bill:#d9a521; --c-pre:#2f9e5e;
+  --p-high:#d9432f; --p-med:#2f7fe0; --p-low:#2fa866;
+  --pl-basic:#4b5563; --pl-prem:#d6489b; --pl-pros:#7fb82a;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11151f; --col:#1a2030; --card:#1f2636; --fg:#e6ebf4; --muted:#9aa5ba; --line:#2d3649;
+  --accent:#5b9bff; --accent-fg:#071226; --bad:#ff8a7a; --ok:#58c98c; --hl:#5a4a0c; --hl-fg:#fff3c4; --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --side:#0c1322; --pl-basic:#9ca3af;
+  --top:#0b0e16; --top-fg:#eef1f7; --top-mut:#8f9ab2; --top-line:#2a3246; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151f; --col:#1a2030; --card:#1f2636; --fg:#e6ebf4; --muted:#9aa5ba; --line:#2d3649;
+  --accent:#5b9bff; --accent-fg:#071226; --bad:#ff8a7a; --ok:#58c98c; --hl:#5a4a0c; --hl-fg:#fff3c4; --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --side:#0c1322; --pl-basic:#9ca3af;
+  --top:#0b0e16; --top-fg:#eef1f7; --top-mut:#8f9ab2; --top-line:#2a3246; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
+h1{font-size:1.35rem;margin:0;font-weight:600;text-wrap:balance}
+.sub{color:var(--muted);font-size:.8rem;margin-top:2px}
+.stats{display:flex;gap:6px;font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.stat{font:inherit;font-family:var(--mono);font-size:.78rem;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 10px;text-align:left;cursor:pointer}
+.stat b{color:var(--fg);font-weight:500;font-size:1rem;display:block}
+.stat:hover{border-color:var(--line)}
+.stat[aria-pressed=true]{background:var(--card);border-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:14px}
+.bar input[type=search]{min-width:0;flex:1 1 200px;max-width:280px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);font:inherit;font-size:.85rem}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:5px 11px;font:inherit;font-size:.78rem;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.sep{width:1px;height:20px;background:var(--line)}
+button.plain{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:5px 10px;font:inherit;font-size:.78rem;cursor:pointer;margin-left:auto}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:24px;align-items:flex-start;scroll-snap-type:x proximity}
+.list{flex:0 0 272px;background:var(--col);border-radius:10px;padding:10px;scroll-snap-align:start;min-height:120px}
+.list.over{outline:2px dashed var(--accent);outline-offset:-2px}
+.list h2{font-size:.78rem;margin:2px 4px 10px;display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.list h2 span{font-family:var(--mono)}
+.cards{display:flex;flex-direction:column;gap:8px;min-height:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;cursor:grab;text-align:left;color:var(--fg);font:inherit;width:100%;display:block}
+.card.drag{opacity:.4}
+.card .id{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.card .t{font-size:.86rem;margin:3px 0 8px;line-height:1.35;overflow-wrap:anywhere}
+.lbls{display:flex;flex-wrap:wrap;gap:4px}
+.l{--c:var(--muted);font-size:.68rem;padding:2px 7px;border-radius:4px;background:color-mix(in srgb,var(--c) 20%,transparent);border-left:3px solid var(--c)}
+.meta{display:flex;gap:10px;align-items:center;margin-top:9px;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.due.late{color:var(--bad);font-weight:500}
+.due.done{color:var(--ok)}
+.empty{font-size:.78rem;color:var(--muted);padding:6px 4px}
+.team{margin-left:auto}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);width:min(560px,calc(100vw - 24px));max-height:88vh;padding:0}
+dialog::backdrop{background:rgba(5,10,18,.55)}
+.sheet{padding:18px 20px;overflow:auto;max-height:88vh}
+.sheet h3{margin:4px 0 10px;font-size:1.05rem;text-wrap:balance}
+.sheet pre{white-space:pre-wrap;font-family:var(--font);font-size:.84rem;line-height:1.5;margin:12px 0;color:var(--fg)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);font:inherit;font-size:.84rem;max-width:100%}
+.chk{list-style:none;padding:0;margin:8px 0}
+.chk li{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:.85rem}
+.prog{height:6px;background:var(--col);border-radius:3px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--ok)}
+.x{float:right}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+nav button{font:inherit;font-size:.84rem;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 12px;cursor:pointer;margin-bottom:-1px}
+nav button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent);font-weight:500}
+nav .n{font-family:var(--mono);font-size:.72rem;margin-left:5px;color:var(--muted)}
+.vh{margin:0 0 4px;font-size:1rem}.vs{color:var(--muted);font-size:.8rem;margin:0 0 12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:24px}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th{text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--col)}
+td.m{font-family:var(--mono);font-size:.76rem;white-space:nowrap}
+td.late{color:var(--bad);font-weight:500}
+.ts{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.ts h3{margin:0 0 12px;font-size:.9rem;display:flex;gap:8px;align-items:center}
+.ts h3 svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.6}
+.tsg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px}
+.m{border-left:2px solid var(--line);padding-left:12px;min-width:0}
+.m .k{font-size:.78rem;font-weight:500}.m .s{font-size:.7rem;color:var(--muted);margin-bottom:8px}
+.m .v{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums}
+.bd{font-family:var(--mono);font-size:.68rem;font-weight:400;padding:2px 7px;border-radius:999px;border:1px solid currentColor}
+.bd.up{color:var(--ok)}.bd.dn{color:var(--bad)}
+.tsn{font-size:.72rem;color:var(--muted);margin:12px 0 0}
+.cw{overflow-x:auto}.cw svg{display:block;min-width:560px;width:100%;height:auto}
+.cw text{font-family:var(--font);font-size:11px;fill:var(--muted)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.78rem;color:var(--muted);margin:0 0 8px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.tile b{display:block;font-size:1.35rem;font-weight:500;font-variant-numeric:tabular-nums}.tile span{font-size:.78rem;color:var(--muted)}
+details.dt{margin-top:10px;font-size:.78rem;color:var(--muted)}details.dt summary{cursor:pointer}
+details.dt table{margin-top:8px;max-width:360px}
+.donut{display:flex;justify-content:center}.donut svg{width:170px;height:170px}
+.donut text{font-family:var(--font)}
+.hb{display:grid;gap:12px}.hb .r{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:.82rem}
+.hb .tr{grid-column:1/-1;height:8px;background:var(--col);border-radius:4px;overflow:hidden}.hb .tr i{display:block;height:100%;background:var(--s1);border-radius:4px}
+.hb .v{font-family:var(--mono)}
+.vb{display:flex;gap:18px;align-items:flex-end;height:170px;padding-top:8px}
+.vb .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:.78rem;color:var(--muted);text-align:center}
+.vb .bar2{width:100%;max-width:56px;background:var(--col);border-radius:4px;flex:1;display:flex;align-items:flex-end;overflow:hidden}
+.vb .bar2 i{display:block;width:100%;background:var(--s1);border-radius:4px 4px 0 0}
+.vb .n{font-family:var(--mono);font-size:.9rem;color:var(--fg)}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--top);color:var(--top-fg);font-size:.75rem;padding:5px 9px;border-radius:5px;opacity:0;transition:opacity .08s;max-width:240px}
+.sec{margin:6px 0 10px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-bottom:24px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.blk h3{margin:0 0 10px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.br{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:2px 8px;align-items:center;margin:8px 0;font-size:.82rem}
+.br .tr{grid-column:1/-1;height:7px;background:var(--col);border-radius:4px;overflow:hidden}
+.br .tr i{display:block;height:100%;background:var(--c,var(--accent));border-radius:4px}
+.br .v{font-family:var(--mono);text-align:right}
+
+.app{display:grid;grid-template-columns:92px minmax(0,1fr);min-height:100vh}
+.main{min-width:0}
+.rail{background:var(--side);color:var(--side-fg);padding-block:14px;padding-left:env(safe-area-inset-left,0px);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:6px;overflow-y:auto}
+.logo{width:40px;height:40px;flex:none;border-radius:12px;background:linear-gradient(135deg,#3d8bfd,#1b5fd1);display:grid;place-items:center;margin-bottom:12px}
+.logo svg{width:22px;height:22px;fill:#fff}
+#tabs{display:flex;flex-direction:column;gap:4px;width:100%;padding:0 8px;border:0;margin:0}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;border-radius:10px;color:var(--side-mut);padding:10px 4px;font:inherit;font-size:.68rem;cursor:pointer;position:relative;margin:0;line-height:1.15;text-align:center}
+#tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tabs button:hover{background:rgba(255,255,255,.08);color:#fff}
+#tabs button[aria-selected=true]{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+#tabs .n{position:absolute;top:3px;right:7px;background:var(--accent);color:var(--accent-fg);border-radius:9px;font-size:.62rem;padding:0 5px;margin:0;font-family:var(--mono)}
+#tabs button[data-k=dash]{margin-top:10px;background:var(--hl);color:var(--hl-fg);font-weight:600}
+#tabs button[data-k=dash][aria-selected=true]{box-shadow:0 0 0 2px var(--accent)}
+.top{background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px 20px;position:sticky;top:0;z-index:5}
+.top h1{font-size:1.12rem;margin:0;font-weight:600}.sub2{color:var(--muted);font-size:.76rem;margin-top:2px}
+.srch{margin-left:auto;flex:0 1 300px;min-width:0;position:relative}
+.srch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8}
+.srch input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:9px 14px 9px 36px;font:inherit;font-size:.85rem}
+.guide{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.guide h2{margin:0 0 8px;font-size:.95rem}
+.gs{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;padding:0;margin:0 0 10px}
+.gs li{counter-increment:s;font-size:.84rem;line-height:1.4;padding-left:34px;position:relative;color:var(--muted)}
+.gs li::before{content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:.78rem;font-weight:600}
+.gs b{color:var(--fg);display:block}
+.gl{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.76rem;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:0}
+#tools{margin-bottom:2px}
+.stats .stat{background:var(--card);border:1px solid var(--line)}
+.stats{margin-bottom:10px;flex-wrap:wrap}
+.who{font-size:.76rem;color:var(--muted);margin:-4px 0 8px;overflow-wrap:anywhere}
+.pr{display:inline-flex;align-items:center;font-size:.74rem;color:var(--fg)}
+.badge{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:3px;border:1px solid;font-weight:500}
+.badge.new{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.badge.late{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.badge.soon{color:#a86a00;background:color-mix(in srgb,#e0a100 16%,transparent)}
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--col);color:var(--muted);font-size:.68rem;font-weight:600;margin-right:8px;vertical-align:middle}
+.cs{font-size:.72rem;color:var(--muted);margin:-6px 4px 10px}
+td.mo{font-family:var(--mono);font-size:.76rem;white-space:nowrap}
+td .sm{display:block;font-size:.72rem;color:var(--muted);font-family:var(--mono)}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.work:has(#fp:not([hidden])){grid-template-columns:minmax(0,1fr) 250px}
+.lists{min-width:0}
+.fp{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.fh b{font-size:1rem}
+.lnk{background:none;border:0;color:var(--accent);font:inherit;font-size:.82rem;cursor:pointer;padding:0}
+.fg{border:0;padding:0;margin:14px 0 0}.fg legend{padding:0;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-bottom:6px}
+.fg label{display:block;font-size:.84rem;padding:3px 0;cursor:pointer}
+.fbtn{display:inline-flex;align-items:center;gap:6px;border-radius:6px}.fbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+.fn{background:var(--accent);color:var(--accent-fg);border-radius:9px;font-size:.66rem;padding:0 6px;font-family:var(--mono)}.fn:empty{display:none}
+.cnt{font-size:.8rem;color:var(--muted)}
+tr.grp td{background:var(--col);padding:10px 12px;border-left:4px solid var(--sc);cursor:pointer}
+tr.grp b{margin:0 8px 0 6px;font-weight:600}.gc{background:var(--card);border-radius:10px;padding:0 8px;font-size:.74rem;color:var(--muted);margin-right:10px}.gd{font-size:.76rem;color:var(--muted)}.car{display:inline-block;width:12px;color:var(--muted)}
+tbody tr[draggable=true]{cursor:grab}tr.drag{opacity:.4}tbody.over td{background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+td.empty{padding:12px}
+.pill{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;margin-left:auto}
+.pill+.srch{margin-left:0}
+.cases{display:grid;gap:16px;max-width:880px;margin-bottom:24px}
+.ctag{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:600}
+.blk .ct{margin:4px 0 6px;font-size:1.05rem;text-transform:none;letter-spacing:0;color:var(--fg);font-weight:600}
+.qh{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-top:4px}
+.quote{border-left:3px solid var(--accent);background:var(--col);padding:12px 16px;border-radius:0 6px 6px 0;font-size:.85rem;white-space:pre-line;line-height:1.5;margin-top:6px}
+td.yes{color:var(--ok);font-weight:500}td.no{color:var(--muted)}
+.rec{margin:4px 0 8px}.rr{margin:0;font-size:.85rem;color:var(--muted);line-height:1.5}
+.qs{columns:2 300px;padding-left:20px;font-size:.86rem;line-height:1.7;margin:0 0 24px}
+#v-page .gs{margin-bottom:16px}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 12px;margin:14px 0;font-size:.86rem}.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:900px){.work:has(#fp:not([hidden])){grid-template-columns:minmax(0,1fr)}.fp{order:-1;position:static;max-height:none}}
+@media (max-width:720px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;height:auto;flex-direction:row;align-items:center;padding:8px;overflow-x:auto;overflow-y:hidden;gap:8px}
+  .logo{margin:0}#tabs{flex-direction:row;padding:0;width:auto}#tabs button{min-width:78px}#tabs button[data-k=dash]{margin:0 0 0 6px}
+  .top{position:static;flex-wrap:wrap;padding-left:16px}.sub2{display:none}.srch{flex:1 1 100%;margin-left:0}
+  .kv{grid-template-columns:100px minmax(0,1fr)}
+}
+.content{padding-block:18px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.pt{margin-bottom:14px}
+.pt h1{font-size:1.25rem}
+#v-dash .vh{font-size:1.5rem;font-weight:700;display:inline-block;padding:2px 10px;margin-left:-10px;border-radius:4px;background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:14px}
+.chip{border-radius:4px}
+.chip[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--card));color:var(--accent);border-color:var(--accent)}
+.list{--sc:#7a8aa8;border-top:3px solid var(--sc);border-radius:6px;background:var(--col)}
+.list[data-list="In Progress"]{--sc:#2f80ed}.list[data-list="Waiting on Customer"]{--sc:#e0a100}.list[data-list="Escalated"]{--sc:#d64545}
+.list[data-list="Pending Follow-up"]{--sc:#8b5cc9}.list[data-list="Resolved"]{--sc:#2f9e5e}.list[data-list="Closed"]{--sc:#98a2b3}
+.list h2{color:var(--fg);text-transform:none;letter-spacing:0;font-size:.84rem}
+.list h2 span{background:var(--card);border-radius:10px;padding:0 8px;color:var(--muted)}
+.card{border-radius:6px;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.card:hover{border-color:var(--accent)}
+.tw,.blk,.ts{border-radius:8px}
+.tw thead th{background:var(--col)}
+.ts{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+</style>
+<div class="app">
+<aside class="rail"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span><nav id="tabs" role="tablist" aria-label="Views"></nav></aside>
+<div class="main">
+  <header class="top">
+    <div><h1 id="ttl">Tickets · Board</h1><div class="sub2">NexaSuite · fictional SaaS company · Snapshot 21 Oct 2026 · <span id="sync">Saved on this device</span></div></div>
+    <span class="pill">Portfolio project · fictional data</span>
+    <div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search tickets" aria-label="Search tickets"></div>
+  </header>
+  <div class="content">
+    <section class="guide" id="guide">
+      <h2>How to read this board</h2>
+      <ol class="gs">
+        <li><b>A customer asks for help</b>Each question or problem becomes a ticket, shown as a row in the list.</li>
+        <li><b>The support team works on it</b>Tickets move down through the stages (New, In Progress, and so on) as the team investigates, replies or passes it to a specialist.</li>
+        <li><b>It gets solved</b>When the customer confirms, the ticket is Resolved and then Closed.</li>
+      </ol>
+      <div class="gl"><span><i class="dot" style="--c:var(--p-high)"></i>High priority: needs attention first</span><span><i class="dot" style="--c:var(--p-med)"></i>Medium</span><span><i class="dot" style="--c:var(--p-low)"></i>Low</span><span>Red date: the follow-up is late (as of 21 Oct 2026)</span><span>Tip: drag a row into another stage, or click it for details</span></div>
+    </section>
+    <div class="work"><div class="lists">
+      <div id="tools">
+        <div class="stats" id="stats"></div>
+        <div class="bar" id="bar" role="toolbar" aria-label="Tools">
+          <span id="cnt" class="cnt"></span>
+          <button class="plain" id="guideBtn" type="button" style="margin-left:auto">How it works</button>
+          <button class="plain" id="reset" type="button" style="margin-left:0">Reset board</button>
+          <button class="chip fbtn" id="fbtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filter<span id="fn" class="fn"></span></button>
+        </div>
+      </div>
+      <div id="v-board"></div>
+      <div id="v-list" hidden></div>
+    </div>
+    <aside class="fp" id="fp" hidden aria-label="Filter"></aside></div>
+    <div id="v-page" hidden></div>
+    <div id="v-dash" hidden></div>
+  </div>
+</div>
+</div>
+<div id="tip" role="tooltip"></div>
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+<script>
+const LISTS=["New","In Progress","Escalated","Resolved","Closed"];
+const NORM={"Waiting on Customer":"In Progress","Pending Follow-up":"In Progress"};
+const STEPS=["Understand the problem","Check the customer's plan and help articles","Reply to the customer","Confirm it is solved (or hand it off)","Record it in the ticket log"];
+const DESC={"New":"Just arrived","In Progress":"We are working on it","Waiting on Customer":"We need a reply from them","Escalated":"Passed to a specialist team","Pending Follow-up":"Answered; we will check back","Resolved":"Solved","Closed":"Finished"};
+let guideOn=true;try{if(localStorage.getItem("nexasuite-guide")==="0")guideOn=false}catch(e){}
+const ICON={board:"<rect x='3' y='4' width='5' height='16' rx='1.5'/><rect x='10' y='4' width='5' height='11' rx='1.5'/><rect x='17' y='4' width='4' height='7' rx='1.5'/>",all:"<path d='M4 6h16M4 12h16M4 18h16'/>",priority:"<path d='M5 21V4M5 5h11l-2 4 2 4H5'/>",pending:"<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>",sales:"<path d='M12 3v18M16.5 7.5c-.7-1.2-2.3-2-4.5-2-2.6 0-4 1.2-4 2.8 0 4 9 2 9 6.2 0 1.7-1.7 3-4.5 3-2.3 0-4-.9-4.8-2.3'/>",cases:"<path d='M6 3h9l4 4v14H6z'/><path d='M14 3v5h5M9 13h6M9 17h6'/>",plans:"<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M12 5v14M3 10h18'/>",dash:"<path d='M4 20V10M10 20V4M16 20v-7M22 20H2'/>"};
+const START={"New":0,"In Progress":1,"Waiting on Customer":2,"Escalated":3,"Pending Follow-up":4,"Resolved":5,"Closed":5};
+const COLOR={"Technical Support":"--c-tech","Product & Feature Guidance":"--c-prod","Account & Subscription Support":"--c-bill","Pre-sales & Plan Recommendation":"--c-pre","Priority: High":"--p-high","Priority: Medium":"--p-med","Priority: Low":"--p-low","Plan: Basic":"--pl-basic","Plan: Premium":"--pl-prem","Plan: Prospect":"--pl-pros"};
+const SEED=[{"id": "NS-001", "name": "I can't import my contacts.", "list": "Waiting on Customer", "labels": "Technical Support, Priority: Medium, Plan: Basic", "due": "2026-10-20", "team": "Support", "desc": "Customer: Laura Gómez / Gómez Print Studio\nType: Existing · Plan: Basic\nReceived: 2026-10-12\n\nCustomer message: \"I can't import my contacts.\"\n\nNext action: Customer to send CSV sample + screenshot of the error; re-check file against import template\n\nResolution notes: Open – cause not confirmed. Likely CSV format issue (see KB-01)."}, {"id": "NS-002", "name": "How do I create a sales report?", "list": "Closed", "labels": "Product & Feature Guidance, Priority: Low, Plan: Basic", "due": "", "team": "Support", "desc": "Customer: Mark Davis / Davis Landscaping\nType: Existing · Plan: Basic\nReceived: 2026-10-13\n\nCustomer message: \"How do I create a sales report?\"\n\nNext action: None – customer confirmed report generated\n\nResolution notes: Resolved – walked through Reports > New Report > Sales Summary (included in Basic). Customer confirmed."}, {"id": "NS-003", "name": "Our automation stopped working.", "list": "Escalated", "labels": "Technical Support, Priority: High, Plan: Premium", "due": "2026-10-22", "team": "Technical", "desc": "Customer: Priya Shah / BrightPath Logistics\nType: Existing · Plan: Premium\nReceived: 2026-10-14\n\nCustomer message: \"Our automation stopped working.\"\n\nNext action: Tier 2 root-cause analysis; update customer every 24h\n\nResolution notes: Escalated with workflow ID, error timestamp and steps already tried. No fix confirmed yet."}, {"id": "NS-004", "name": "How can I add more team members?", "list": "Pending Follow-up", "labels": "Account & Subscription Support, Priority: Medium, Plan: Premium", "due": "2026-10-28", "team": "Billing", "desc": "Customer: Tom Becker / Becker & Sons Accounting\nType: Existing · Plan: Premium\nReceived: 2026-10-14\n\nCustomer message: \"How can I add more team members?\"\n\nNext action: Confirm the 5 added seats appear correctly on next invoice\n\nResolution notes: Seats added by account admin per seat policy; access confirmed. Awaiting invoice check."}, {"id": "NS-005", "name": "I forgot my password and can't log in.", "list": "Closed", "labels": "Technical Support, Priority: Medium, Plan: Basic", "due": "", "team": "Support", "desc": "Customer: Sofia Rossi / Rossi Interiors\nType: Existing · Plan: Basic\nReceived: 2026-10-15\n\nCustomer message: \"I forgot my password and can't log in.\"\n\nNext action: None – login confirmed\n\nResolution notes: Resolved – password reset email sent (link valid 60 min); customer confirmed login."}, {"id": "NS-006", "name": "Can I customize reports for different departments?", "list": "Resolved", "labels": "Product & Feature Guidance, Priority: Low, Plan: Premium", "due": "2026-10-23", "team": "Support", "desc": "Customer: Daniel Kim / Kim Retail Group\nType: Existing · Plan: Premium\nReceived: 2026-10-15\n\nCustomer message: \"Can I customize reports for different departments?\"\n\nNext action: Check if department report templates meet needs; offer short walkthrough\n\nResolution notes: Explained Custom Reports + saved views per department (Premium). Awaiting customer feedback."}, {"id": "NS-007", "name": "We're a small business. Which plan do we need?", "list": "Pending Follow-up", "labels": "Pre-sales & Plan Recommendation, Priority: Medium, Plan: Prospect", "due": "2026-10-23", "team": "Sales", "desc": "Customer: Hannah Müller / Müller Bakery\nType: Potential · Plan: N/A\nReceived: 2026-10-16\n\nCustomer message: \"We're a small business. Which plan do we need?\"\n\nNext action: Send Basic plan summary; follow up on trial interest\n\nResolution notes: Recommended Basic (small team, contacts + pipeline, limited budget). No reason to upsell."}, {"id": "NS-008", "name": "We have 35 employees and need role-based access.", "list": "Escalated", "labels": "Pre-sales & Plan Recommendation, Priority: High, Plan: Prospect", "due": "2026-10-22", "team": "Sales", "desc": "Customer: Carlos Mendes / Mendes Consulting Group\nType: Potential · Plan: N/A\nReceived: 2026-10-16\n\nCustomer message: \"We have 35 employees and need role-based access.\"\n\nNext action: Sales call to confirm role-based permissions, seat pricing and contract terms for 35 users\n\nResolution notes: Premium recommended (role-based access is Premium only). Pricing/terms pending Sales confirmation."}, {"id": "NS-009", "name": "Does the Basic plan include workflow automation?", "list": "Resolved", "labels": "Pre-sales & Plan Recommendation, Priority: Low, Plan: Prospect", "due": "2026-10-24", "team": "Support", "desc": "Customer: Emily Clarke / Clarke Events\nType: Potential · Plan: N/A\nReceived: 2026-10-17\n\nCustomer message: \"Does the Basic plan include workflow automation?\"\n\nNext action: Offer Premium trial only if customer confirms automation is essential\n\nResolution notes: Answered: Basic does NOT include workflow automation; Premium does."}, {"id": "NS-010", "name": "We need to connect our CRM to another business application.", "list": "Escalated", "labels": "Pre-sales & Plan Recommendation, Priority: Medium, Plan: Prospect", "due": "2026-10-23", "team": "Sales", "desc": "Customer: Victor Alvarez / Alvarez Tech Solutions\nType: Potential · Plan: N/A\nReceived: 2026-10-19\n\nCustomer message: \"We need to connect our CRM to another business application.\"\n\nNext action: Technical/Sales to confirm if the target application can connect via API/webhooks\n\nResolution notes: Cannot confirm the specific integration. Documented: Basic = native integrations only; Premium = API + webhooks."}, {"id": "NS-011", "name": "I was charged twice for my subscription.", "list": "In Progress", "labels": "Account & Subscription Support, Priority: High, Plan: Basic", "due": "2026-10-22", "team": "Billing", "desc": "Customer: Grace Liu / Liu Pet Supplies\nType: Existing · Plan: Basic\nReceived: 2026-10-19\n\nCustomer message: \"I was charged twice for my subscription.\"\n\nNext action: Billing team to verify the duplicate charge and process refund if confirmed\n\nResolution notes: Open – customer informed of 3–5 business day review; no refund promised until verified."}, {"id": "NS-012", "name": "We are considering upgrading to Premium. What should we evaluate?", "list": "New", "labels": "Pre-sales & Plan Recommendation, Priority: Medium, Plan: Basic", "due": "2026-10-25", "team": "Support", "desc": "Customer: Robert Evans / Evans Home Services\nType: Existing · Plan: Basic\nReceived: 2026-10-20\n\nCustomer message: \"We are considering upgrading to Premium. What should we evaluate?\"\n\nNext action: Send upgrade evaluation checklist; schedule call with Sales\n\nResolution notes: Open – discovery questions pending (users, automation, reports, integrations, budget)."}];
+const VIEWS=[["board","Board"],["all","All tickets"],["priority","Priority tickets"],["cases","Case studies"],["plans","Plans"],["dash","Support Dashboard"]];
+const VINFO={all:["All tickets","Every ticket in one simple list. Click a row to see details.",c=>true],
+  priority:["Priority tickets","High priority tickets that are still open.",c=>isHigh(c)],
+  pending:["Pending cases","Every ticket that is not yet Resolved or Closed.",c=>isOpen(c)],
+  sales:["Sales follow-up","Pre-sales & Plan Recommendation queries with a follow-up date that are not Closed.",c=>c.labels.includes("Pre-sales & Plan Recommendation")&&c.due&&c.list!=="Closed"]};
+let view="board";
+/* Simulated per ticket: first response (hours), customer rating (1-5), resolved date, channel. */
+const EXTRA={"NS-001":[2.0,null,null,"Email"],"NS-002":[1.5,5,"2026-10-14","Chat"],"NS-003":[0.5,null,null,"Email"],"NS-004":[3.0,null,null,"Web form"],"NS-005":[1.0,4,"2026-10-15","Web form"],"NS-006":[2.5,null,"2026-10-19","Chat"],"NS-007":[4.0,null,null,"Web form"],"NS-008":[1.0,null,null,"Email"],"NS-009":[2.0,4,"2026-10-18","Chat"],"NS-010":[3.0,null,null,"Email"],"NS-011":[1.5,null,null,"Email"],"NS-012":[2.0,null,null,"Phone"]};
+const recv=c=>new Date(((c.desc.match(/Received: (\d{4}-\d{2}-\d{2})/)||[])[1]||"1970-01-01")+"T00:00:00");
+function stats(){
+  const asOf=new Date(Math.max(...state.map(recv)));const DAY=864e5;
+  const inWin=(c,from,to)=>{const d=recv(c);return d>=from&&d<=to};
+  const w1=[new Date(asOf-6*DAY),asOf],w0=[new Date(asOf-13*DAY),new Date(asOf-7*DAY)];
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const resp=w=>avg(state.filter(c=>inWin(c,...w)).map(c=>EXTRA[c.id][0]));
+  const sat=w=>{const r=state.filter(c=>inWin(c,...w)&&EXTRA[c.id][1]!=null).map(c=>EXTRA[c.id][1]);return r.length?avg(r)/5*100:null};
+  const month=state.filter(c=>{const d=recv(c);return d.getMonth()===asOf.getMonth()&&d.getFullYear()===asOf.getFullYear()});
+  const pct=(a,b)=>(a==null||b==null||b===0)?null:Math.round((a-b)/b*100);
+  return {asOf,issues:month.length,solved:month.filter(c=>!isOpen(c)).length,resp:resp(w1),respD:pct(resp(w1),resp(w0)),sat:sat(w1),satD:pct(sat(w1),sat(w0)),open:state.filter(isOpen).length}}
+const KEY="nexasuite-board-v1";
+let state;
+function seed(){return SEED.map(c=>{const l=NORM[c.list]||c.list;return{...c,list:l,checks:STEPS.map((_,i)=>i<START[l])}})}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length===SEED.length){s.forEach(c=>{c.list=NORM[c.list]||c.list});return s}}catch(e){}return seed()}
+let DB=null;const queue={};
+function save(ids){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  if(!DB)return;
+  (ids||state.map(c=>c.id)).forEach(id=>{
+    const c=state.find(x=>x.id===id);if(!c)return;
+    queue[id]=(queue[id]||Promise.resolve()).then(()=>DB.doc("tickets/"+id).set({list:c.list,checks:c.checks})).catch(e=>{
+      document.getElementById("sync").textContent=(e&&e.code==="invalid_argument")?"Read-only view":"Could not save to the shared board"})});
+}
+state=load();
+const REF="2026-10-21";const today=new Date(REF+"T00:00:00");
+const filt={cats:new Set(),pris:new Set(),stages:new Set(),team:new Set(),due:new Set(),q:"",stat:null};
+const CATS=["Technical Support","Product & Feature Guidance","Account & Subscription Support","Pre-sales & Plan Recommendation"],PRIS=["Priority: High","Priority: Medium","Priority: Low"];
+const TEAMS=["Support","Technical","Sales","Billing"];
+const FILTERS=[["cats","Case type",CATS.map(v=>[v,v])],["pris","Priority",PRIS.map(v=>[v,v.replace("Priority: ","")])],["stages","Stage",LISTS.map(v=>[v,v])],["team","Handled by",TEAMS.map(v=>[v,v])],["due","Due by",[["overdue","Overdue"],["soon","Due soon (next 2 days)"]]]];
+const tn=id=>"Ticket "+parseInt(id.replace(/\D/g,""),10);
+function clearFilters(){FILTERS.forEach(([k])=>filt[k].clear());filt.stat=null;filt.q="";document.getElementById("q").value=""}
+function nActive(){return FILTERS.reduce((a,[k])=>a+filt[k].size,0)}
+function buildPanel(){
+  const fp=document.getElementById("fp");fp.innerHTML='<div class="fh"><b>Filter</b><button type="button" class="lnk" id="fr">Reset</button></div>';
+  FILTERS.forEach(([k,title,opts])=>{const g=document.createElement("fieldset");g.className="fg";const lg=document.createElement("legend");lg.textContent=title;g.appendChild(lg);
+    opts.forEach(([v,l],i)=>{const id="f_"+k+i;const lab=document.createElement("label");lab.htmlFor=id;const cb=document.createElement("input");cb.type="checkbox";cb.id=id;cb.checked=filt[k].has(v);cb.onchange=()=>{if(cb.checked)filt[k].add(v);else filt[k].delete(v);render()};lab.appendChild(cb);lab.appendChild(document.createTextNode(" "+l));g.appendChild(lab)});fp.appendChild(g)});
+  fp.querySelector("#fr").onclick=()=>{clearFilters();render()}}
+function syncPanel(){FILTERS.forEach(([k,,opts])=>opts.forEach(([v],i)=>{const e=document.getElementById("f_"+k+i);if(e)e.checked=filt[k].has(v)}))}
+let fpOpen=false;document.getElementById("fbtn").onclick=()=>{fpOpen=!fpOpen;render()};
+buildPanel();
+document.getElementById("q").oninput=e=>{filt.q=e.target.value.toLowerCase();render()};
+document.getElementById("reset").onclick=()=>{clearFilters();state=seed();save();render();if(dlg.open)dlg.close()};
+function lbl(t){const s=document.createElement("span");s.className="l";s.style.setProperty("--c","var("+(COLOR[t]||"--muted")+")");s.textContent=t.replace("Priority: ","").replace("Plan: ","");return s}
+function isLate(c){return c.due&&!["Resolved","Closed"].includes(c.list)&&new Date(c.due+"T00:00:00")<today}
+function fmt(d){const[y,m,dd]=d.split("-");return dd+"/"+m}
+function isOpen(c){return!["Resolved","Closed"].includes(c.list)}
+function isHigh(c){return isOpen(c)&&c.labels.includes("Priority: High")}
+function soon(c){return c.due&&isOpen(c)&&!isLate(c)&&Math.round((new Date(c.due+"T00:00:00")-today)/864e5)<=2}
+function match(c){
+  if(filt.stat==="open"&&!isOpen(c))return false;if(filt.stat==="high"&&!isHigh(c))return false;if(filt.stat==="overdue"&&!isLate(c))return false;
+  if(filt.cats.size&&!filt.cats.has(catOf(c)))return false;if(filt.pris.size&&!filt.pris.has(priOf(c)))return false;
+  if(filt.stages.size&&!filt.stages.has(c.list))return false;if(filt.team.size&&!filt.team.has(c.team))return false;
+  if(filt.due.size&&!((filt.due.has("overdue")&&isLate(c))||(filt.due.has("soon")&&soon(c))))return false;
+  if(filt.q&&!(tn(c.id)+" "+c.name+" "+c.desc).toLowerCase().includes(filt.q))return false;
+  return true}
+function render(){
+  syncPanel();
+  const open_=state.filter(c=>!["Resolved","Closed"].includes(c.list));
+  const S=document.getElementById("stats");S.innerHTML="";
+  [["all","tickets",state.length],["open","open",open_.length],["high","high priority",state.filter(isHigh).length],["overdue","overdue",state.filter(isLate).length]].forEach(([k,lab,n])=>{
+    const b=document.createElement("button");b.type="button";b.className="stat";const on=k==="all"?(!filt.stat&&!nActive()&&!filt.q):filt.stat===k;b.setAttribute("aria-pressed",String(on));
+    b.innerHTML="<b>"+n+"</b>"+lab;
+    b.onclick=()=>{if(k==="all"){clearFilters()}else{filt.stat=filt.stat===k?null:k}render()};
+    S.appendChild(b)});
+  renderView();
+}
+function info(c){const g=r=>((c.desc.match(r)||[])[1]||"").trim();const cu=g(/Customer: (.*)/).split(" / ");
+  return{name:cu[0]||"",company:cu[1]||"",type:g(/Type: (.*?) · Plan/),plan:g(/Plan: (.*)/),received:g(/Received: (.*)/),msg:g(/Customer message: "(.*)"/),next:g(/Next action: (.*)/),note:g(/Resolution notes: (.*)/)}}
+function prio(c){const p=priOf(c),s=document.createElement("span");s.className="pr";const d=document.createElement("i");d.className="dot";d.style.setProperty("--c","var("+COLOR[p]+")");s.appendChild(d);s.appendChild(document.createTextNode(p.replace("Priority: ","")));return s}
+function initials(n){return n.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}
+function labelOf(c,p){return c.labels.split(", ").find(x=>x.startsWith(p))||""}
+function planOf(c){return labelOf(c,"Plan: ").replace("Plan: ","")}
+function catOf(c){return c.labels.split(", ").find(x=>CATS.includes(x))||""}
+function priOf(c){return labelOf(c,"Priority: ")}
+function renderTabs(){
+  const nav=document.getElementById("tabs");nav.innerHTML="";
+  VIEWS.forEach(([k,n])=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.dataset.k=k;b.setAttribute("aria-selected",String(view===k));
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+'</svg><span class="lab"></span>';b.querySelector(".lab").textContent=n;
+    if(VINFO[k]){const s=document.createElement("span");s.className="n";s.textContent=state.filter(VINFO[k][2]).length;b.appendChild(s)}
+    b.onclick=()=>{view=k;render()};nav.appendChild(b)})}
+const STAGEC={"New":"#7a8aa8","In Progress":"#2f80ed","Waiting on Customer":"#e0a100","Escalated":"#d64545","Pending Follow-up":"#8b5cc9","Resolved":"#2f9e5e","Closed":"#98a2b3"};
+const collapsed=new Set();
+function rowEl(c,showStage){
+  const tr=document.createElement("tr");tr.tabIndex=0;const I=info(c);const late=isLate(c);
+  const mk=h=>{const td=document.createElement("td");if(typeof h==="string")td.textContent=h;else td.appendChild(h);tr.appendChild(td);return td};
+  const t1=mk(c.name);const sm=document.createElement("span");sm.className="sm";sm.textContent=tn(c.id);t1.appendChild(sm);
+  const t2=document.createElement("span");const av=document.createElement("span");av.className="av";av.textContent=initials(I.name);t2.appendChild(av);t2.appendChild(document.createTextNode(I.name));mk(t2);
+  const bd=document.createElement("span");if(late){bd.className="badge late";bd.textContent="Overdue"}else if(c.list==="New"){bd.className="badge new";bd.textContent="New"}else if(soon(c)){bd.className="badge soon";bd.textContent="Due soon"}mk(bd);
+  if(showStage)mk(c.list);
+  mk(prio(c));mk(c.team);
+  const td=mk(c.due||"-");td.className="mo"+(late?" late":"");
+  tr.onclick=()=>open(c.id);tr.onkeydown=e=>{if(e.key==="Enter")open(c.id)};return tr}
+function buildTable(groups,showStage,drag){
+  const wrap=document.createElement("div");wrap.className="tw";const tbl=document.createElement("table");
+  tbl.innerHTML='<thead><tr><th>Ticket</th><th>Customer</th><th>Alert</th>'+(showStage?'<th>Stage</th>':'')+'<th>Priority</th><th>Handled by</th><th>Follow-up</th></tr></thead>';
+  const cols=showStage?7:6;
+  groups.forEach(g=>{const tb=document.createElement("tbody");
+    if(g.name){const h=document.createElement("tr");h.className="grp";h.style.setProperty("--sc",STAGEC[g.name]);h.tabIndex=0;
+      const td=document.createElement("td");td.colSpan=cols;
+      td.innerHTML='<span class="car"></span><b></b><span class="gc"></span><span class="gd"></span>';
+      td.querySelector(".car").textContent=collapsed.has(g.name)?"\u25B8":"\u25BE";td.querySelector("b").textContent=g.name;td.querySelector(".gc").textContent=g.rows.length;td.querySelector(".gd").textContent=DESC[g.name];
+      const tg=()=>{if(collapsed.has(g.name))collapsed.delete(g.name);else collapsed.add(g.name);render()};h.onclick=tg;h.onkeydown=e=>{if(e.key==="Enter")tg()};h.appendChild(td);tb.appendChild(h)}
+    if(!g.name||!collapsed.has(g.name)){
+      if(!g.rows.length){const r=document.createElement("tr");const td=document.createElement("td");td.colSpan=cols;td.className="empty";td.textContent=g.name?"No tickets in this stage":"No tickets match this view.";r.appendChild(td);tb.appendChild(r)}
+      g.rows.forEach(c=>{const r=rowEl(c,showStage);if(drag){r.draggable=true;r.ondragstart=e=>{e.dataTransfer.setData("text/plain",c.id);r.classList.add("drag")};r.ondragend=()=>r.classList.remove("drag")}tb.appendChild(r)})}
+    if(drag){tb.ondragover=e=>{e.preventDefault();tb.classList.add("over")};tb.ondragleave=()=>tb.classList.remove("over");tb.ondrop=e=>{e.preventDefault();tb.classList.remove("over");move(e.dataTransfer.getData("text/plain"),g.name)}}
+    tbl.appendChild(tb)});
+  wrap.appendChild(tbl);return wrap}
+function setCnt(n){document.getElementById("cnt").textContent="Showing "+n+" of "+state.length+" tickets"}
+function renderBoard(){
+  const el=document.getElementById("v-board");el.innerHTML="";
+  const groups=LISTS.map(n=>({name:n,rows:state.filter(c=>c.list===n&&match(c))}));
+  el.appendChild(buildTable(groups,false,true));setCnt(groups.reduce((a,g)=>a+g.rows.length,0))}
+function renderList(k){
+  const [ttl,sub,fn]=VINFO[k];const rows=state.filter(fn).filter(match).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")||a.id.localeCompare(b.id));
+  const el=document.getElementById("v-list");
+  el.innerHTML='<h2 class="vh"></h2><p class="vs"></p>';
+  el.querySelector(".vh").textContent=ttl+" ("+rows.length+")";el.querySelector(".vs").textContent=sub;
+  el.appendChild(buildTable([{rows}],true,false));setCnt(rows.length)}
+function analytics(){
+  const DAY=864e5,addDay=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  const asOf=new Date(Math.max(...state.map(recv))),start=new Date(Math.min(...state.map(recv)));
+  const lbl=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  const resolvedOf=c=>{if(isOpen(c))return null;const r=EXTRA[c.id][2];return r?new Date(r+"T00:00:00"):asOf};
+  const rows=[];for(let d=start;d<=asOf;d=addDay(d)){const t=d.getTime();
+    rows.push({d,n:state.filter(c=>recv(c).getTime()===t).length,
+      back:state.filter(c=>recv(c).getTime()<=t).length-state.filter(c=>{const r=resolvedOf(c);return r&&r.getTime()<=t}).length})}
+  const W=720,H=250,L=34,R=12,T=14,B=30,pw=W-L-R,st=pw/rows.length;
+  const ymax=Math.max(5,Math.ceil(Math.max(...rows.map(r=>Math.max(r.n,r.back)))/5)*5);
+  const y=v=>T+(H-T-B)*(1-v/ymax),cx=i=>L+st*(i+.5);
+  let g="";const step=ymax<=10?5:Math.ceil(ymax/4/5)*5;
+  for(let v=0;v<=ymax;v+=step)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)" stroke-width="1"'+(v?' stroke-dasharray="3 4"':'')+'/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  let bars="",pts=[],mk="",xl="",hit="";
+  rows.forEach((r,i)=>{const x=cx(i),bw=12,h=(H-T-B)*r.n/ymax;
+    if(r.n){const rr=Math.min(4,h),yy=y(r.n);bars+='<path d="M'+(x-bw/2)+','+(yy+h)+' V'+(yy+rr)+' Q'+(x-bw/2)+','+yy+' '+(x-bw/2+rr)+','+yy+' H'+(x+bw/2-rr)+' Q'+(x+bw/2)+','+yy+' '+(x+bw/2)+','+(yy+rr)+' V'+(yy+h)+' Z" fill="var(--s1)"/>'}
+    pts.push(x+","+y(r.back));mk+='<circle cx="'+x+'" cy="'+y(r.back)+'" r="4" fill="var(--s2)" stroke="var(--card)" stroke-width="2"/>';
+    xl+='<text x="'+x+'" y="'+(H-10)+'" text-anchor="middle">'+lbl(r.d)+'</text>';
+    hit+='<rect x="'+(x-st/2)+'" y="'+T+'" width="'+st+'" height="'+(H-T-B)+'" fill="transparent" data-tip="'+lbl(r.d)+': '+r.n+' new · '+r.back+' open"/>'});
+  const svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="New tickets per day (bars) and open backlog (line)">'+g+bars+'<polyline points="'+pts.join(" ")+'" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>'+mk+xl+hit+'</svg>';
+  const avgB=(rows.reduce((a,r)=>a+r.back,0)/rows.length).toFixed(1),top=rows.reduce((m,r)=>r.n>m.n?r:m,rows[0]);
+  const esc=Math.round(state.filter(c=>c.list==="Escalated").length/state.length*100);
+  const act='<section class="blk" style="margin-bottom:14px"><h3>Ticket activity</h3><div class="lg"><span><i style="background:var(--s1)"></i>New tickets per day</span><span><i style="background:var(--s2)"></i>Open backlog (end of day)</span></div><div class="cw">'+svg+'</div>'+
+   '<div class="tiles"><div class="tile"><b>'+avgB+'</b><span>Backlog (average)</span></div><div class="tile"><b>'+lbl(top.d)+'</b><span>Busiest day · '+top.n+' new</span></div><div class="tile"><b>'+esc+'%</b><span>Escalation rate</span></div></div>'+
+   '<details class="dt"><summary>View as table</summary><table><thead><tr><th>Day</th><th>New</th><th>Open backlog</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+lbl(r.d)+'</td><td>'+r.n+'</td><td>'+r.back+'</td></tr>').join("")+'</tbody></table></details></section>';
+  // channels donut
+  const CH=["Email","Chat","Web form","Phone"],cnt=CH.map(k=>state.filter(c=>EXTRA[c.id][3]===k).length),tot=cnt.reduce((a,b)=>a+b,0),r0=58,C=2*Math.PI*r0;
+  let off=0,arcs="";CH.forEach((k,i)=>{if(!cnt[i])return;const len=cnt[i]/tot*C;arcs+='<circle cx="80" cy="80" r="'+r0+'" fill="none" stroke="var(--s'+(i+1)+')" stroke-width="16" stroke-dasharray="'+Math.max(len-2,0.5)+' '+(C-Math.max(len-2,0.5))+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 80 80)" data-tip="'+k+': '+cnt[i]+' tickets ('+Math.round(cnt[i]/tot*100)+'%)"/>';off+=len});
+  const don='<section class="blk"><h3>Traffic analysis</h3><div class="donut"><svg viewBox="0 0 160 160" role="img" aria-label="Tickets by channel">'+arcs+'<text x="80" y="82" text-anchor="middle" font-size="24" fill="var(--fg)">'+tot+'</text><text x="80" y="100" text-anchor="middle" font-size="11" fill="var(--muted)">by channel</text></svg></div><div class="lg" style="justify-content:center;margin-top:10px">'+CH.map((k,i)=>'<span><i style="background:var(--s'+(i+1)+')"></i>'+k+' ('+cnt[i]+')</span>').join("")+'</div></section>';
+  // first reply by case type
+  const av=CATS.map(k=>{const a=state.filter(c=>catOf(c)===k).map(c=>EXTRA[c.id][0]);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}),mx=Math.max(1,Math.ceil(Math.max(...av)));
+  const rep_='<section class="blk"><h3>First reply time by case type</h3><div class="hb">'+CATS.map((k,i)=>'<div class="r" data-tip="'+k+': '+av[i].toFixed(1)+' h average"><span>'+k+'</span><span class="v">'+av[i].toFixed(1)+' h</span><div class="tr"><i style="width:'+(av[i]/mx*100)+'%"></i></div></div>').join("")+'</div><p class="tsn">Scale: 0 to '+mx+' hours.</p></section>';
+  // open ticket age
+  const op=state.filter(isOpen),age=c=>Math.round((asOf-recv(c))/DAY),B3=[["0-2 days",c=>age(c)<=2,.4],["3-5 days",c=>age(c)>=3&&age(c)<=5,.7],["6+ days",c=>age(c)>=6,1]],bn=B3.map(b=>op.filter(b[1]).length),bm=Math.max(1,...bn);
+  const ageh='<section class="blk"><h3>Open ticket age</h3><div class="vb">'+B3.map((b,i)=>'<div class="c" data-tip="'+bn[i]+' open tickets aged '+b[0]+'"><span class="n">'+bn[i]+'</span><div class="bar2"><i style="height:'+(bn[i]/bm*100)+'%;opacity:'+b[2]+'"></i></div><span>'+b[0]+'</span></div>').join("")+'</div><p class="tsn">Age counted from the date received to '+lbl(asOf)+'.</p></section>';
+  return act+'<div class="grid">'+don+rep_+ageh+'</div><div class="sec">Breakdown</div>';
+}
+function wireTips(el){
+  const tip=document.getElementById("tip");
+  el.addEventListener("mouseover",e=>{const t=e.target.closest("[data-tip]");if(t){tip.textContent=t.dataset.tip;tip.style.opacity=1}});
+  el.addEventListener("mousemove",e=>{tip.style.left=Math.min(e.clientX+12,innerWidth-250)+"px";tip.style.top=(e.clientY+14)+"px"});
+  el.addEventListener("mouseout",e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest("[data-tip]"))tip.style.opacity=0});
+}
+function renderDash(){
+  const el=document.getElementById("v-dash");const N=state.length;
+  const blocks=[["By case type",CATS,catOf,c=>"var("+COLOR[c]+")"],["By plan",["Basic","Premium","Prospect"],planOf,c=>"var("+COLOR["Plan: "+c]+")"],["By status",LISTS,c=>c.list,()=>"var(--accent)"],["By priority",PRIS,priOf,c=>"var("+COLOR[c]+")"]];
+  const S=stats();
+  const badge=(d,goodWhenUp)=>d==null?"":'<span class="bd '+((d>=0)===goodWhenUp?"up":"dn")+'">'+Math.abs(d)+"% "+(d>=0?"\u2197":"\u2198")+"</span>";
+  const M=(k,s,v,b)=>'<div class="m"><div class="k">'+k+'</div><div class="s">'+s+'</div><div class="v"><span>'+v+"</span>"+b+"</div></div>";
+  const ds=S.asOf.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  el.innerHTML='<h2 class="vh">Support Dashboard</h2><p class="vs">Tickets by case type, plan, status and priority. Updates as tickets move on the board.</p>'+
+   '<section class="ts" aria-label="Ticket Stats"><h3><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M5.5 4v8M10.5 4v5"/></svg>Ticket Stats</h3><div class="tsg">'+
+   M("Number of issues","this month",S.issues,"")+M("Issues Solved","this month",S.solved,"")+
+   M("Avg. Response Time","in the last 7 days",S.resp==null?"-":S.resp.toFixed(1)+" h",badge(S.respD,false))+
+   M("Client Satisfaction","in the last 7 days",S.sat==null?"-":Math.round(S.sat)+"%",badge(S.satD,true))+
+   M("Open Tickets","in this project",S.open,"")+
+   '</div><p class="tsn">Data as of '+ds+'. Arrows compare with the previous 7 days. Response time and satisfaction are simulated values for this portfolio project.</p></section>'+analytics()+'<div class="grid" id="bk"></div>';
+  wireTips(el);
+  const g=el.querySelector("#bk");
+  blocks.forEach(([t,keys,fn,col])=>{const b=document.createElement("div");b.className="blk";const h=document.createElement("h3");h.textContent=t;b.appendChild(h);
+    keys.forEach(k=>{const n=state.filter(c=>fn(c)===k).length;const r=document.createElement("div");r.className="br";
+      r.innerHTML='<span class="lb"></span><span class="v"></span><div class="tr"><i></i></div>';
+      r.querySelector(".lb").textContent=k.replace("Priority: ","");r.querySelector(".v").textContent=n;
+      const i=r.querySelector("i");i.style.width=(N?n/N*100:0)+"%";i.style.setProperty("--c",col(k));b.appendChild(r)});g.appendChild(b)})}
+const el_=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const CASES=[
+ {tag:"Ticket 1 · Technical Support",title:"I can't import my contacts.",rows:[
+  ["Customer","Laura Gómez · Gómez Print Studio (Basic plan)"],
+  ["What I checked","There was not enough information to diagnose. In the knowledge base, most import failures come from the file format: not CSV UTF-8, missing required fields, duplicate emails or a file over 10 MB. I also confirmed that Basic allows up to 5,000 contacts."],
+  ["What I did","Asked for a CSV sample and a screenshot of the error, shared the official import template and a short checklist, and kept the ticket In Progress with a follow-up date while waiting for the customer."],
+  ["Result","Still open. I did not close the ticket just because I replied: it stays open until the customer confirms the import works. If a valid template file still fails, it goes to the Technical team."],
+  ["What it shows","Collect evidence first, propose steps the customer can verify, and close only after confirmation."]],
+  reply:"Hi Laura,\n\nThanks for reaching out, and sorry the import is giving you trouble. To find the cause quickly, could you send me a small sample of your CSV file and a screenshot of the error?\n\nIn the meantime, please check that the file is saved as CSV UTF-8, is under 10 MB, keeps the header row from our template and has First Name and Email filled in for every contact.\n\nI'll look at it as soon as I have the file and will check back with you on 20 October.\n\nKind regards,\nNexaSuite Support"},
+ {tag:"Ticket 6 · Product & Feature Guidance",title:"Can I customize reports for different departments?",rows:[
+  ["Customer","Daniel Kim · Kim Retail Group (Premium plan)"],
+  ["What I checked","In the plan comparison, custom reports and department dashboards are included in Premium and not in Basic, so the customer's plan covers the request."],
+  ["What I did","Sent a step-by-step guide: Reports > Custom Report > filter by department > save the view and share it with the matching role."],
+  ["Result","Resolved. The guide answered the question and I offered a short walkthrough. The ticket can be reopened if the customer says it does not meet their needs."],
+  ["What it shows","Always verify that the feature is in the customer's plan before explaining how to use it."]],
+  reply:"Hi Daniel,\n\nYes, custom reports are included in your Premium plan. Here is how to set them up for each department:\n1. Go to Reports > Custom Report.\n2. Filter by the department you need.\n3. Save the view and share it with the matching role.\n\nIf you tell me which departments you need, I can suggest a setup. Does this cover what you need?\n\nKind regards,\nNexaSuite Support"},
+ {tag:"Ticket 8 · Pre-sales & Plan Recommendation",title:"We have 35 employees and need role-based access.",rows:[
+  ["Customer","Carlos Mendes · Mendes Consulting Group (potential customer)"],
+  ["What I checked","The needs: 35 users (Basic is limited to 10) and role-based access (Premium only). Still missing: number of departments, automation and report needs, integrations, budget and security requirements."],
+  ["What I did","Asked the discovery questions, recommended Premium with the reasons, and passed the case to Sales to confirm seat pricing, contract terms and the permission design."],
+  ["Result","Escalated to Sales. Premium is the first recommendation, and I did not promise prices or contract terms."],
+  ["What it shows","Recommend based on documented needs, be clear about what is unconfirmed, and never invent pricing or policies."]],
+  reply:"Hi Carlos,\n\nThanks for the details. With 35 users and a need for role-based access, Premium is the plan that fits: Basic is limited to 10 users and has no custom roles.\n\nBefore I confirm, it would help to know how many departments will use it, whether you need automation or custom reports, any integrations, and your approximate budget.\n\nI've also asked our Sales team to confirm seat pricing and contract terms. They will contact you by 22 October.\n\nKind regards,\nNexaSuite Support"}];
+function renderCases(){
+  const el=document.getElementById("v-page");el.innerHTML="";
+  el.appendChild(el_("h2","vh","Case studies"));el.appendChild(el_("p","vs","Three tickets from the board, explained step by step: what I checked, what I did, and the reply I sent."));
+  const wrap=el_("div","cases");
+  CASES.forEach(c=>{const b=el_("section","blk case");b.appendChild(el_("div","ctag",c.tag));b.appendChild(el_("h3","ct",c.title));
+    const dl=el_("dl","kv");c.rows.forEach(([k,v])=>{dl.appendChild(el_("dt",null,k));dl.appendChild(el_("dd",null,v))});b.appendChild(dl);
+    b.appendChild(el_("div","qh","Reply sent to the customer"));b.appendChild(el_("div","quote",c.reply));wrap.appendChild(b)});
+  el.appendChild(wrap)}
+function renderPlans(){
+  const el=document.getElementById("v-page");el.innerHTML="";
+  el.appendChild(el_("h2","vh","Plans and recommendations"));el.appendChild(el_("p","vs","Fictional Basic and Premium plans created for this project. Every answer on the board is checked against this table."));
+  const rows=[["Price per user / month","$15","$39"],["Users","Up to 10","Unlimited"],["Contacts","Up to 5,000","Up to 100,000"],["Sales pipelines","1","Unlimited"],["Standard reports","Included","Included"],["Custom reports and department dashboards","Not included","Included"],["Workflow automation","Not included","Up to 50 workflows"],["Role-based access","Not included","Included"],["API access and webhooks","Not included","Included"],["Support","Email, 24 h","Email and chat, 4 h priority"]];
+  const wrap=el_("div","tw");const tb=document.createElement("table");tb.innerHTML="<thead><tr><th>Feature</th><th>Basic</th><th>Premium</th></tr></thead>";
+  const body=document.createElement("tbody");rows.forEach(r=>{const tr=document.createElement("tr");r.forEach((v,i)=>{const td=el_("td",i&&v.startsWith("Not")?"no":(i&&v==="Included"?"yes":""),v);tr.appendChild(td)});body.appendChild(tr)});tb.appendChild(body);wrap.appendChild(tb);el.appendChild(wrap);
+  el.appendChild(el_("div","sec","How I recommend a plan"));
+  const ol=el_("ol","gs");[["Understand the needs","What problem does the customer want to solve?"],["Identify requirements","Users, workload, automation, reports, integrations and permissions."],["Compare the plans","Match the requirements with the table above and the budget."],["Recommend and explain","Basic, Premium, or a Sales review if information is missing."]].forEach(([b,d])=>{const li=el_("li");li.appendChild(el_("b",null,b));li.appendChild(document.createTextNode(d));ol.appendChild(li)});el.appendChild(ol);
+  const g=el_("div","grid");
+  [["Small business: 5 employees","Needs contacts and a sales pipeline on a limited budget.","Basic","Covers every stated need within budget. Recommending Premium would add cost with no concrete benefit."],["Growing company: 35 employees","Needs automation, custom reports and different permissions per team.","Premium","Three required features and the user count are only available in Premium. Access rules, integrations and commercial terms are confirmed with Sales before it is final."]].forEach(([h,n,p,r])=>{const b=el_("section","blk");b.appendChild(el_("h3",null,h));b.appendChild(el_("p","vs",n));const rc=el_("div","rec");rc.appendChild(el_("span","badge new","Recommendation: "+p));b.appendChild(rc);b.appendChild(el_("p","rr",r));g.appendChild(b)});el.appendChild(g);
+  el.appendChild(el_("div","sec","Questions I ask first"));
+  const ul=el_("ul","qs");["How many employees will use the software?","What are your main business challenges?","Which features are essential for your team?","Do you need workflow automation or customized reporting?","Do you require integrations with other applications?","What is your approximate budget?","Are there any security or access-control requirements?"].forEach(q=>ul.appendChild(el_("li",null,q)));el.appendChild(ul)}
+const STATIC={cases:["Case studies",renderCases],plans:["Plans and recommendations",renderPlans]};
+function renderView(){
+  const S=!!STATIC[view],D=view==="dash";
+  document.getElementById("v-board").hidden=view!=="board";document.getElementById("v-list").hidden=!VINFO[view];document.getElementById("v-page").hidden=!S;document.getElementById("v-dash").hidden=!D;
+  document.getElementById("tools").hidden=D||S;document.getElementById("guide").hidden=!(view==="board"&&guideOn);
+  document.getElementById("fp").hidden=!(fpOpen&&!D&&!S);document.getElementById("fbtn").setAttribute("aria-expanded",String(fpOpen));
+  document.getElementById("fn").textContent=nActive()?nActive():"";
+  document.getElementById("ttl").textContent=D?"Support Dashboard":S?STATIC[view][0]:"Tickets · "+(view==="board"?"Board":VINFO[view][0]);
+  renderTabs();if(view==="board")renderBoard();else if(VINFO[view])renderList(view);else if(S)STATIC[view][1]();else renderDash()}
+document.getElementById("guideBtn").onclick=()=>{guideOn=!guideOn;try{localStorage.setItem("nexasuite-guide",guideOn?"1":"0")}catch(e){}
+  if(view!=="board"){view="board"}render()};
+function move(id,to){const c=state.find(x=>x.id===id);if(!c||c.list===to)return;c.list=to;if(["Resolved","Closed"].includes(to))c.checks=STEPS.map(()=>true);save([id]);render();if(dlg.open)open(id)}
+const dlg=document.getElementById("dlg");
+function open(id){
+  const c=state.find(x=>x.id===id);const s=document.getElementById("sheet");s.dataset.tid=id;
+  s.innerHTML='<button class="chip x" type="button" id="cl">Close</button><div class="id" style="font-family:var(--mono);font-size:.75rem;color:var(--muted)">'+tn(c.id)+'</div><h3></h3><div class="lbls" id="dl"></div><div class="row"><label for="mv" style="font-size:.8rem;color:var(--muted)">Move to stage</label><select id="mv"></select></div><dl class="kv"></dl><strong style="font-size:.85rem">Steps for this ticket</strong><div class="prog"><i></i></div><ul class="chk"></ul>';
+  s.querySelector("h3").textContent=c.name;
+  c.labels.split(", ").forEach(t=>s.querySelector("#dl").appendChild(lbl(t)));
+  const sel=s.querySelector("#mv");LISTS.forEach(n=>{const o=document.createElement("option");o.textContent=n;o.selected=n===c.list;sel.appendChild(o)});
+  sel.onchange=()=>move(c.id,sel.value);
+  const I=info(c);const kv=s.querySelector(".kv");
+  [["Customer",I.name+(I.company?" · "+I.company:"")],["Customer type",I.type==="Existing"?"Existing customer":"Potential customer (not signed up yet)"],["Plan",I.plan==="N/A"?"None yet":I.plan],["Received",I.received],["Their request","\u201c"+I.msg+"\u201d"],["What happens next",I.next],["Latest update",I.note],["Handled by",c.team],["Follow-up date",c.due||"None needed"]].forEach(([k_,v])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=k_;dd.textContent=v;kv.appendChild(dt);kv.appendChild(dd)});
+  const ul=s.querySelector(".chk");
+  const upd=()=>{s.querySelector(".prog i").style.width=(c.checks.filter(Boolean).length/STEPS.length*100)+"%"};
+  STEPS.forEach((t,i)=>{const li=document.createElement("li");const id_="ck"+i;li.innerHTML='<input type="checkbox" id="'+id_+'"><label for="'+id_+'"></label>';li.querySelector("label").textContent=t;const cb=li.querySelector("input");cb.checked=c.checks[i];cb.onchange=()=>{c.checks[i]=cb.checked;save([c.id]);upd();render()};ul.appendChild(li)});
+  upd();s.querySelector("#cl").onclick=()=>dlg.close();
+  if(!dlg.open)dlg.showModal();
+}
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+render();
+(async()=>{
+  try{
+    const cl=window.claude;if(!cl||!cl.use)return;
+    const db=await cl.use("db");if(!db)return;
+    DB=db;document.getElementById("sync").textContent="Shared board · live";
+    db.collection("tickets").onSnapshot(snap=>{
+      let changed=false;
+      snap.docs.forEach(d=>{const v=d.data();const c=state.find(x=>x.id===d.id);
+        const nl=v&&(NORM[v.list]||v.list);if(v&&c&&(c.list!==nl||JSON.stringify(c.checks)!==JSON.stringify(v.checks))){c.list=nl;c.checks=v.checks;changed=true}});
+      if(changed){render();if(dlg.open){const h=document.getElementById("sheet").dataset.tid;if(h)open(h)}}
+    },e=>{document.getElementById("sync").textContent="Saved on this device"});
+  }catch(e){}
+})();
+</script>
+
+</body></html>
